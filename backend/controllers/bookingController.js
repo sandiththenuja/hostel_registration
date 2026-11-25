@@ -1,0 +1,201 @@
+import mongoose from "mongoose";
+import { Booking } from "../models/Booking.js";
+import { memberCountForRoom } from "../lib/helper.js";
+
+// @route - POST /api/booking
+export const setBooking = async (req, res) => {
+  try {
+    const { floor, room, members } = req.body;
+
+    if (!floor || !room) {
+      return res.status(400).json({ message: "floor and room are required" });
+    }
+    if (!Array.isArray(members) || members.length === 0) {
+      return res.status(400).json({ message: "at least one member is required" });
+    }
+
+    const memberCount = memberCountForRoom(room);
+    if (!memberCount) return res.status(400).json({ message: `unknown room ${room}` });
+    if (members.length > memberCount) {
+      return res.status(400).json({ message: `room ${room} holds ${memberCount} people` });
+    }
+
+    const normalized = members.map((m) => ({
+      name: String(m.name ?? "").trim(),
+      email: String(m.email ?? "").trim().toLowerCase(),
+    }));
+
+    if (normalized.some((m) => !m.name || !m.email)) {
+      return res.status(400).json({ message: "each member needs name and email" });
+    }
+
+    const emails = normalized.map((m) => m.email);
+    if (new Set(emails).size !== emails.length) {
+      return res.status(400).json({ message: "duplicate email in payload" });
+    }
+
+    // Email uniqueness fast-path (the unique index on members.email is the real guard)
+    const existing = await Booking.findOne({ "members.email": { $in: emails } })
+      .select("members.email -_id")
+      .lean();
+    if (existing) {
+      const taken = existing.members
+        .map((m) => m.email)
+        .filter((e) => emails.includes(e));
+      return res.status(409).json({
+        message: "Some members are already registered to another booking",
+        taken,
+      });
+    }
+
+    // If an open booking already exists for this room, tell the client to PATCH it
+    const openForRoom = await Booking.findOne({
+      room,
+      $expr: { $lt: ["$filledCount", "$memberCount"] },
+    }).select("_id filledCount memberCount").lean();
+
+    if (openForRoom) {
+      return res.status(409).json({
+        message: "This room already has an open booking. Use PATCH to add members to it.",
+        bookingId: openForRoom._id,
+        spaceLeft: openForRoom.memberCount - openForRoom.filledCount,
+      });
+    }
+
+    const booking = await Booking.create({
+      floor,
+      room,
+      memberCount,
+      members: normalized,
+      filledCount: normalized.length,       // ← set explicitly
+    });
+
+    res.status(201).json({ message: "Booked successfully", booking });
+  } catch (error) {
+    if (error.code === 11000) {
+      // members.email unique index violation
+      return res.status(409).json({ message: "One or more emails already registered" });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Invalid booking", error: error.message });
+    }
+    console.error("setBooking error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// @route - PATCH /api/booking/:id
+// @desc  - Append members to an existing booking; filledCount is recomputed
+export const fillBooking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { members } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid booking id" });
+    }
+    if (!Array.isArray(members) || members.length === 0) {
+      return res.status(400).json({ message: "members must be a non-empty array" });
+    }
+
+    const normalized = members.map((m) => ({
+      name: String(m.name ?? "").trim(),
+      email: String(m.email ?? "").trim().toLowerCase(),
+    }));
+
+    if (normalized.some((m) => !m.name || !m.email)) {
+      return res.status(400).json({ message: "each member needs name and email" });
+    }
+
+    const emails = normalized.map((m) => m.email);
+    if (new Set(emails).size !== emails.length) {
+      return res.status(400).json({ message: "duplicate email in payload" });
+    }
+
+    const existing = await Booking.findOne({ "members.email": { $in: emails } })
+      .select("members.email -_id")
+      .lean();
+    if (existing) {
+      const taken = existing.members
+        .map((m) => m.email)
+        .filter((e) => emails.includes(e));
+      return res.status(409).json({
+        message: "Some members are already registered to another booking",
+        taken,
+      });
+    }
+
+    // Atomic append: push members AND recompute filledCount in the same update.
+    // The $expr guard uses memberCount - filledCount >= incoming.length.
+    const booking = await Booking.findOneAndUpdate(
+      {
+        _id: id,
+        $expr: {
+          $lte: [
+            { $add: ["$filledCount", normalized.length] },
+            "$memberCount",
+          ],
+        },
+      },
+      {
+        $push: { members: { $each: normalized } },
+        $inc:  { filledCount: normalized.length },   // ← keep filledCount in sync
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!booking) {
+      const exists = await Booking.findById(id).lean();
+      if (!exists) return res.status(404).json({ message: "Booking not found" });
+
+      const spaceLeft = exists.memberCount - exists.filledCount;
+      return res.status(409).json({
+        message: "Not enough space left in this room",
+        spaceLeft,
+        requested: normalized.length,
+      });
+    }
+
+    res.json({
+      message: "Members added",
+      booking,
+      summary: {
+        memberCount: booking.memberCount,
+        filledCount: booking.filledCount,
+        spaceLeft: booking.memberCount - booking.filledCount,
+      },
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "One or more emails already registered" });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Invalid booking", error: error.message });
+    }
+    console.error("fillBooking error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// @route - GET /api/booking
+export const getBooking = async (_req, res) => {
+  try {
+    const bookings = await Booking.find(
+      {},
+      { floor: 1, room: 1, memberCount: 1, filledCount: 1, members: 1, createdAt: 1 }
+    )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Add a derived spaceLeft for the client — no schema change, just a response field
+    const withSpace = bookings.map((b) => ({
+      ...b,
+      spaceLeft: b.memberCount - b.filledCount,
+    }));
+
+    res.json({ bookings: withSpace, total: withSpace.length });
+  } catch (error) {
+    console.error("getBooking error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
