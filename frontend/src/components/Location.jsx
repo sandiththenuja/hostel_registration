@@ -1,18 +1,4 @@
-const FLOORS = ["1st Floor", "2nd Floor", "3rd Floor", "4th Floor"];
-
-const ROOMS_BY_FLOOR = {
-  "1st Floor": ["101", "102", "103", "104"],
-  "2nd Floor": ["201", "202", "203", "204"],
-  "3rd Floor": ["301", "302", "303", "304"],
-  "4th Floor": ["401", "402", "403", "404"],
-};
-
-const MEMBER_BY_ROOM = {
-  "101": 3, "102": 3, "103": 4, "104": 4,
-  "201": 3, "202": 3, "203": 4, "204": 4,
-  "301": 3, "302": 3, "303": 4, "304": 4,
-  "401": 3, "402": 3, "403": 4, "404": 4,
-};
+import { FLOORS, MEMBER_BY_ROOM, ROOMS_BY_FLOOR } from "../libs/data";
 
 export const memberCountForRoom = (room) =>
   room ? MEMBER_BY_ROOM[room] ?? 0 : 0;
@@ -35,7 +21,7 @@ const Location = ({
   return (
     <section className="card animate-fade-slide">
       <header className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-900">Step 1 · Location</h2>
+        <h2 className="text-2xl font-bold text-slate-900">Step 1 · Floor & Room</h2>
         <p className="text-slate-500 text-sm mt-1">
           Choose a floor and a room. Rooms show how many slots are still open.
         </p>

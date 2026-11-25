@@ -1,7 +1,9 @@
 import { isValidEnumber } from "../libs/validateEnumber";
+import { isValidMobile } from "../libs/validateMobile";
+import { useNavigate } from "react-router-dom";
 
 const isValidMember = (m) =>
-  Boolean(m.name?.trim()) && isValidEnumber(m.enumber);
+  Boolean(m.name?.trim()) && isValidEnumber(m.enumber) && isValidMobile(m.mobile);
 
 const Members = ({
   memberCount,
@@ -19,12 +21,15 @@ const Members = ({
   const filledMembers = members.filter(isValidMember);
   const filledCount = filledMembers.length;
 
+  const navigate = useNavigate()
+
   // A row is partial if it has ANY content but isn't fully valid
   const hasPartialRow = members.some((m) => {
     const nameFilled = Boolean(m.name?.trim());
     const enumberFilled = Boolean(m.enumber?.trim());
-    if (!nameFilled && !enumberFilled) return false;     // empty → fine
-    return !isValidMember(m);                            // anything else must be fully valid
+    const mobileFilled = Boolean(m.mobile?.trim())
+    if (!nameFilled && !enumberFilled && !mobileFilled) return false;
+    return !isValidMember(m);
   });
 
   // Duplicate enumbers only among fully-valid rows
@@ -44,10 +49,28 @@ const Members = ({
       <header className="mb-6">
         <h2 className="text-2xl font-bold text-slate-900">Step 2 · Members</h2>
         <p className="text-slate-500 text-sm mt-1">
-          Fill {memberCount} new slot{memberCount === 1 ? "" : "s"}. Leave any
-          you don't need empty.
+          Fill {memberCount} new slot{memberCount === 1 ? "" : "s"}. <br />
+          <span className="text-red-500 text-md font-semibold">If you haven't enough members to fill up your room, fill with only the members you have. Check the details you entered and make sure they are correct before submitting.</span>
         </p>
       </header>
+
+      <div className="space-y-2 m-4">
+        {hasDuplicateEnumber && (
+          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
+            Duplicate E numbers - each member must be unique.
+          </p>
+        )}
+        {hasPartialRow && (
+          <p className="rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 text-sm animate-pop-in">
+            Some slots are half-filled. Complete or clear them.
+          </p>
+        )}
+        {error && (
+          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
+            {error}
+          </p>
+        )}
+      </div>
 
       {existingMembers.length > 0 && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -128,28 +151,24 @@ const Members = ({
                     </p>
                   )}
                 </label>
+                <label>
+                  <span className="label">Mobile Number</span>
+                  <input 
+                    type="tel"
+                    className="input"
+                    value={m.mobile ?? ""}
+                    onChange={(e) => update(i, { mobile: e.target.value })}
+                    placeholder="+94 XXXXXXXXX" />
+                    {typeof m.mobile === "string" && m.mobile.trim() && !isValidMobile(m.mobile) && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      Enter a valid mobile (e.g. +94 771234567).
+                    </p>
+                  )}
+                </label>
               </div>
             </fieldset>
           );
         })}
-      </div>
-
-      <div className="space-y-2 mt-4">
-        {hasDuplicateEnumber && (
-          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
-            ⚠ Duplicate E numbers — each member must be unique.
-          </p>
-        )}
-        {hasPartialRow && (
-          <p className="rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 text-sm animate-pop-in">
-            ⚠ Some slots are half-filled. Complete or clear them.
-          </p>
-        )}
-        {error && (
-          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
-            {error}
-          </p>
-        )}
       </div>
 
       <div className="flex justify-between items-center mt-6">
