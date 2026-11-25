@@ -1,9 +1,11 @@
+import { isValidEnumber } from "../libs/validateEnumber";
+
 const isValidMember = (m) =>
-  m.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email.trim());
+  Boolean(m.name?.trim()) && isValidEnumber(m.enumber);
 
 const Members = ({
-  memberCount,           // = spaceLeft (slots the user may fill now)
-  existingMembers = [],  // already booked in this room
+  memberCount,
+  existingMembers = [],
   members,
   onChange,
   onBack,
@@ -17,92 +19,164 @@ const Members = ({
   const filledMembers = members.filter(isValidMember);
   const filledCount = filledMembers.length;
 
-  const hasPartialRow = members.some(
-    (m) => (m.name.trim() || m.email.trim()) && !isValidMember(m)
-  );
+  // A row is partial if it has ANY content but isn't fully valid
+  const hasPartialRow = members.some((m) => {
+    const nameFilled = Boolean(m.name?.trim());
+    const enumberFilled = Boolean(m.enumber?.trim());
+    if (!nameFilled && !enumberFilled) return false;     // empty → fine
+    return !isValidMember(m);                            // anything else must be fully valid
+  });
 
-  const emails = filledMembers.map((m) => m.email.trim().toLowerCase());
-  const hasDuplicateEmail = new Set(emails).size !== emails.length;
+  // Duplicate enumbers only among fully-valid rows
+  const enumbers = filledMembers.map((m) =>
+    m.enumber.trim().toLowerCase()
+  );
+  const hasDuplicateEnumber = new Set(enumbers).size !== enumbers.length;
 
   const canSubmit =
-    filledCount >= 1 && !hasPartialRow && !hasDuplicateEmail && !submitting;
+    filledCount >= 1 &&
+    !hasPartialRow &&
+    !hasDuplicateEnumber &&
+    !submitting;
 
   return (
-    <section className="card">
-      <h2>Step 2 — Members</h2>
+    <section className="card animate-fade-slide">
+      <header className="mb-6">
+        <h2 className="text-2xl font-bold text-slate-900">Step 2 · Members</h2>
+        <p className="text-slate-500 text-sm mt-1">
+          Fill {memberCount} new slot{memberCount === 1 ? "" : "s"}. Leave any
+          you don't need empty.
+        </p>
+      </header>
 
       {existingMembers.length > 0 && (
-        <div className="existing-members">
-          <h3>Already booked in this room ({existingMembers.length})</h3>
-          <ul>
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <h3 className="text-sm font-bold text-amber-900 uppercase tracking-wide">
+            Already booked in this room · {existingMembers.length}
+          </h3>
+          <ul className="mt-3 grid sm:grid-cols-2 gap-2">
             {existingMembers.map((m) => (
-              <li key={m._id ?? m.email}>
-                {m.name} <span className="muted">({m.email})</span>
+              <li
+                key={m._id ?? m.enumber}
+                className="flex items-center gap-3 rounded-lg bg-white/70 px-3 py-2 text-sm text-amber-900"
+              >
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-200 text-amber-800 text-xs font-bold">
+                  {m.name?.[0]?.toUpperCase() ?? "?"}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{m.name}</p>
+                  <p className="text-xs text-amber-800/70 truncate">
+                    {m.enumber}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
-          <p className="muted">
-            You can add up to {memberCount} more member
-            {memberCount === 1 ? "" : "s"}.
-          </p>
         </div>
       )}
 
-      <h3>
-        Your member{memberCount === 1 ? "" : "s"} ({memberCount} slot
-        {memberCount === 1 ? "" : "s"})
-      </h3>
+      <div className="space-y-4">
+        {members.map((m, i) => {
+          const filled = isValidMember(m);
+          return (
+            <fieldset
+              key={i}
+              className={[
+                "rounded-xl border-2 p-4 transition-all",
+                filled
+                  ? "border-emerald-200 bg-emerald-50/40"
+                  : "border-slate-200 bg-white hover:border-slate-300",
+              ].join(" ")}
+            >
+              <legend className="px-2 text-sm font-bold text-slate-700 flex items-center gap-2">
+                <span
+                  className={[
+                    "inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold",
+                    filled
+                      ? "bg-emerald-500 text-white"
+                      : "bg-slate-200 text-slate-600",
+                  ].join(" ")}
+                >
+                  {filled ? "✓" : i + 1}
+                </span>
+                Slot {i + 1}
+              </legend>
 
-      {members.map((m, i) => (
-        <fieldset
-          key={i}
-          className={`member-row ${isValidMember(m) ? "filled" : ""}`}
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">
+                <label>
+                  <span className="label">Name</span>
+                  <input
+                    className="input"
+                    value={m.name}
+                    onChange={(e) => update(i, { name: e.target.value })}
+                    placeholder="John Doe"
+                  />
+                </label>
+                <label>
+                  <span className="label">E Number</span>
+                  <input
+                    type="text"
+                    className="input"
+                    value={m.enumber}
+                    onChange={(e) => update(i, { enumber: e.target.value })}
+                    placeholder="E/XX/YYY"
+                  />
+                  {/* Inline feedback for this specific row */}
+                  {typeof m.enumber === "string" && m.enumber.trim() && !isValidEnumber(m.enumber) && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      Must match E/XX/YYY with XX 22–25 and YYY 000–470.
+                    </p>
+                  )}
+                </label>
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+
+      <div className="space-y-2 mt-4">
+        {hasDuplicateEnumber && (
+          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
+            ⚠ Duplicate E numbers — each member must be unique.
+          </p>
+        )}
+        {hasPartialRow && (
+          <p className="rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 text-sm animate-pop-in">
+            ⚠ Some slots are half-filled. Complete or clear them.
+          </p>
+        )}
+        {error && (
+          <p className="rounded-lg bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 text-sm animate-pop-in">
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div className="flex justify-between items-center mt-6">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={submitting}
+          className="btn-ghost"
         >
-          <legend>New member {i + 1}</legend>
-          <label className="field">
-            Name
-            <input
-              value={m.name}
-              onChange={(e) => update(i, { name: e.target.value })}
-              placeholder="Full name"
-            />
-          </label>
-          <label className="field">
-            Email
-            <input
-              type="email"
-              value={m.email}
-              onChange={(e) => update(i, { email: e.target.value })}
-              placeholder="name@example.com"
-            />
-          </label>
-        </fieldset>
-      ))}
-
-      {hasDuplicateEmail && (
-        <p className="warn">⚠️ Duplicate email — each member must be unique.</p>
-      )}
-      {hasPartialRow && (
-        <p className="warn">
-          ⚠️ Some slots are half-filled. Complete or clear them.
-        </p>
-      )}
-      {error && <p className="error">{error}</p>}
-
-      <div className="actions">
-        <button type="button" onClick={onBack} disabled={submitting}>
           ← Back
         </button>
         <button
           type="button"
           onClick={() => onSubmit(filledMembers)}
           disabled={!canSubmit}
+          className="btn-primary"
         >
-          {submitting
-            ? "Saving…"
-            : existingMembers.length > 0
-            ? `Add ${filledCount} member${filledCount === 1 ? "" : "s"}`
-            : `Book ${filledCount} member${filledCount === 1 ? "" : "s"}`}
+          {submitting ? (
+            <>
+              <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              Saving…
+            </>
+          ) : existingMembers.length > 0 ? (
+            `Add ${filledCount} member${filledCount === 1 ? "" : "s"}`
+          ) : (
+            `Book ${filledCount} member${filledCount === 1 ? "" : "s"}`
+          )}
         </button>
       </div>
     </section>
