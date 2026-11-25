@@ -28,18 +28,18 @@ app.use((req, res) => {
 
 const startServer = async () => {
   const PORT = process.env.PORT || 5000;
-  const server = app.listen(PORT, () => {
+  app.listen(PORT, () => {
     console.log(`Server on http://localhost:${PORT}`);
   });
 
 };
 
-startServer();
-// if(process.env.NODE_ENV !== "production"){
-//     startServer();
-// }
-// await import('./services/reminderTask.js');
+// startServer();
+
+if(process.env.NODE_ENV !== "production"){
+    startServer();
+}
 
 // export server for vercel
-// export default server
+export default app
 
