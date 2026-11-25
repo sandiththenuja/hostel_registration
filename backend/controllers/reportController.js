@@ -21,17 +21,17 @@ export const exportReport = async(req, res) => {
         const worksheet = workbook.addWorksheet("Registration Report")
         // id, enum, name, email, mobile, fee, room, room members, free space
         worksheet.columns = [
-            {header: "id", key: "id", width: 25},
+            {header: "id", key: "id", width: 30},
             {header: "E number", key: "enumber", width: 20},
-            {header: "Name", key: "name", width: 50},
-            {header: "Email", key: "email", width: 15},
-            {header: "Mobile number", key: "mobile", width: 30},
+            {header: "Name", key: "name", width: 40},
+            {header: "Email", key: "email", width: 25},
+            {header: "Mobile number", key: "mobile", width: 20},
             {header: "Floor number", key: "floor", width: 20},
-            {header: "Room number", key: "room", width: 20},
-            {header: "Room capacity", key: "memberCount", width: 25},
-            {header: "Free space", key: "spaceLeft", width: 20},
-            {header: "Fees", key: "fees", width: 30},
-            {header: "Created at", key: "created_at", width: 30},
+            {header: "Room number", key: "room", width: 10},
+            {header: "Room capacity", key: "memberCount", width: 10},
+            {header: "Free space", key: "spaceLeft", width: 10},
+            {header: "Fees", key: "fees", width: 20},
+            {header: "Created at", key: "created_at", width: 20},
         ]
 
         worksheet.getRow(1).fill = {
