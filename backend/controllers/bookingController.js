@@ -22,26 +22,26 @@ export const setBooking = async (req, res) => {
 
     const normalized = members.map((m) => ({
       name: String(m.name ?? "").trim(),
-      email: String(m.email ?? "").trim().toLowerCase(),
+      enumber: String(m.enumber ?? "").trim().toLowerCase(),
     }));
 
-    if (normalized.some((m) => !m.name || !m.email)) {
-      return res.status(400).json({ message: "each member needs name and email" });
+    if (normalized.some((m) => !m.name || !m.enumber)) {
+      return res.status(400).json({ message: "each member needs name and enumber" });
     }
 
-    const emails = normalized.map((m) => m.email);
-    if (new Set(emails).size !== emails.length) {
-      return res.status(400).json({ message: "duplicate email in payload" });
+    const enumbers = normalized.map((m) => m.enumber);
+    if (new Set(enumbers).size !== enumbers.length) {
+      return res.status(400).json({ message: "duplicate enumber in payload" });
     }
 
-    // Email uniqueness fast-path (the unique index on members.email is the real guard)
-    const existing = await Booking.findOne({ "members.email": { $in: emails } })
-      .select("members.email -_id")
+    // enumber uniqueness fast-path (the unique index on members.enumber is the real guard)
+    const existing = await Booking.findOne({ "members.enumber": { $in: enumbers } })
+      .select("members.enumber -_id")
       .lean();
     if (existing) {
       const taken = existing.members
-        .map((m) => m.email)
-        .filter((e) => emails.includes(e));
+        .map((m) => m.enumber)
+        .filter((e) => enumbers.includes(e));
       return res.status(409).json({
         message: "Some members are already registered to another booking",
         taken,
@@ -73,8 +73,8 @@ export const setBooking = async (req, res) => {
     res.status(201).json({ message: "Booked successfully", booking });
   } catch (error) {
     if (error.code === 11000) {
-      // members.email unique index violation
-      return res.status(409).json({ message: "One or more emails already registered" });
+      // members.enumber unique index violation
+      return res.status(409).json({ message: "One or more enumbers already registered" });
     }
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Invalid booking", error: error.message });
@@ -100,25 +100,25 @@ export const fillBooking = async (req, res) => {
 
     const normalized = members.map((m) => ({
       name: String(m.name ?? "").trim(),
-      email: String(m.email ?? "").trim().toLowerCase(),
+      enumber: String(m.enumber ?? "").trim().toLowerCase(),
     }));
 
-    if (normalized.some((m) => !m.name || !m.email)) {
-      return res.status(400).json({ message: "each member needs name and email" });
+    if (normalized.some((m) => !m.name || !m.enumber)) {
+      return res.status(400).json({ message: "each member needs name and enumber" });
     }
 
-    const emails = normalized.map((m) => m.email);
-    if (new Set(emails).size !== emails.length) {
-      return res.status(400).json({ message: "duplicate email in payload" });
+    const enumbers = normalized.map((m) => m.enumber);
+    if (new Set(enumbers).size !== enumbers.length) {
+      return res.status(400).json({ message: "duplicate enumber in payload" });
     }
 
-    const existing = await Booking.findOne({ "members.email": { $in: emails } })
-      .select("members.email -_id")
+    const existing = await Booking.findOne({ "members.enumber": { $in: enumbers } })
+      .select("members.enumber -_id")
       .lean();
     if (existing) {
       const taken = existing.members
-        .map((m) => m.email)
-        .filter((e) => emails.includes(e));
+        .map((m) => m.enumber)
+        .filter((e) => enumbers.includes(e));
       return res.status(409).json({
         message: "Some members are already registered to another booking",
         taken,
@@ -141,7 +141,7 @@ export const fillBooking = async (req, res) => {
         $push: { members: { $each: normalized } },
         $inc:  { filledCount: normalized.length },   // ← keep filledCount in sync
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!booking) {
@@ -167,7 +167,7 @@ export const fillBooking = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ message: "One or more emails already registered" });
+      return res.status(409).json({ message: "One or more enumbers already registered" });
     }
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Invalid booking", error: error.message });
