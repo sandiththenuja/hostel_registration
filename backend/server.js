@@ -5,6 +5,7 @@ dotenv.config()
 
 import connectDB from "./lib/db.js"
 import bookingRouter from "./routes/bookingRoute.js"
+import reportRouter from "./routes/reportRoute.js"
 
 const app = express()
 
@@ -14,6 +15,7 @@ app.use(cors())
 await connectDB()
 
 app.use("/api/booking", bookingRouter)
+app.use("/api/reports", reportRouter)
 
 app.get("/", (req, res) => {
     console.log("root diractory");

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Booking } from "../models/Booking.js";
 import { memberCountForRoom } from "../lib/helper.js";
+import { normalizeMobile } from "../../frontend/src/libs/validateMobile.js";
 
 // @route - POST /api/booking
 export const setBooking = async (req, res) => {
@@ -20,18 +21,22 @@ export const setBooking = async (req, res) => {
       return res.status(400).json({ message: `room ${room} holds ${memberCount} people` });
     }
 
-    const normalized = members.map((m) => ({
-      name: String(m.name ?? "").trim(),
-      enumber: String(m.enumber ?? "").trim().toLowerCase(),
-    }));
+    const normalized = members.map((m) => {
+      const mobile = normalizeMobile(m.mobile ?? "");
+      return {
+        name:    String(m.name ?? "").trim(),
+        enumber: String(m.enumber ?? "").trim().toLowerCase(),
+        mobile,
+      };
+    });
 
-    if (normalized.some((m) => !m.name || !m.enumber)) {
-      return res.status(400).json({ message: "each member needs name and enumber" });
+    if (normalized.some((m) => !m.name || !m.enumber || !m.mobile)) {
+      return res.status(400).json({ message: "Each member needs name, enumber and a valid mobile" });
     }
 
     const enumbers = normalized.map((m) => m.enumber);
     if (new Set(enumbers).size !== enumbers.length) {
-      return res.status(400).json({ message: "duplicate enumber in payload" });
+      return res.status(400).json({ message: "Duplicate enumber in payload" });
     }
 
     // enumber uniqueness fast-path (the unique index on members.enumber is the real guard)
@@ -43,7 +48,7 @@ export const setBooking = async (req, res) => {
         .map((m) => m.enumber)
         .filter((e) => enumbers.includes(e));
       return res.status(409).json({
-        message: "Some members are already registered to another booking",
+        message: "Some members are already registered to another slot",
         taken,
       });
     }
@@ -56,7 +61,7 @@ export const setBooking = async (req, res) => {
 
     if (openForRoom) {
       return res.status(409).json({
-        message: "This room already has an open booking. Use PATCH to add members to it.",
+        message: "This room already has an open slot. Use PATCH to add members to it.",
         bookingId: openForRoom._id,
         spaceLeft: openForRoom.memberCount - openForRoom.filledCount,
       });
@@ -70,7 +75,7 @@ export const setBooking = async (req, res) => {
       filledCount: normalized.length,       // ← set explicitly
     });
 
-    res.status(201).json({ message: "Booked successfully", booking });
+    res.status(201).json({ message: "Registered successfully", booking });
   } catch (error) {
     if (error.code === 11000) {
       // members.enumber unique index violation
@@ -98,18 +103,22 @@ export const fillBooking = async (req, res) => {
       return res.status(400).json({ message: "members must be a non-empty array" });
     }
 
-    const normalized = members.map((m) => ({
-      name: String(m.name ?? "").trim(),
-      enumber: String(m.enumber ?? "").trim().toLowerCase(),
-    }));
+    const normalized = members.map((m) => {
+      const mobile = normalizeMobile(m.mobile ?? "");
+      return {
+        name:    String(m.name ?? "").trim(),
+        enumber: String(m.enumber ?? "").trim().toLowerCase(),
+        mobile,
+      };
+    });
 
-    if (normalized.some((m) => !m.name || !m.enumber)) {
-      return res.status(400).json({ message: "each member needs name and enumber" });
+    if (normalized.some((m) => !m.name || !m.enumber || !m.mobile)) {
+      return res.status(400).json({ message: "Each member needs name, enumber and a valid mobile" });
     }
 
     const enumbers = normalized.map((m) => m.enumber);
     if (new Set(enumbers).size !== enumbers.length) {
-      return res.status(400).json({ message: "duplicate enumber in payload" });
+      return res.status(400).json({ message: "Duplicate enumber in payload" });
     }
 
     const existing = await Booking.findOne({ "members.enumber": { $in: enumbers } })
@@ -120,7 +129,7 @@ export const fillBooking = async (req, res) => {
         .map((m) => m.enumber)
         .filter((e) => enumbers.includes(e));
       return res.status(409).json({
-        message: "Some members are already registered to another booking",
+        message: "Some members are already registered to another slot",
         taken,
       });
     }
@@ -146,7 +155,7 @@ export const fillBooking = async (req, res) => {
 
     if (!booking) {
       const exists = await Booking.findById(id).lean();
-      if (!exists) return res.status(404).json({ message: "Booking not found" });
+      if (!exists) return res.status(404).json({ message: "Slot not found" });
 
       const spaceLeft = exists.memberCount - exists.filledCount;
       return res.status(409).json({
@@ -184,7 +193,7 @@ export const getBooking = async (_req, res) => {
       {},
       { floor: 1, room: 1, memberCount: 1, filledCount: 1, members: 1, createdAt: 1 }
     )
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: 1 })
       .lean();
 
     // Add a derived spaceLeft for the client — no schema change, just a response field
