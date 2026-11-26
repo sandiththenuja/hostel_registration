@@ -8,7 +8,7 @@ const memberSchema = new mongoose.Schema({
 
 const bookingSchema = new mongoose.Schema({
     floor: {type: String, required: true},
-    room: {type: Number, required: true},
+    room: {type: String, required: true, trim: true},
     memberCount: { type: Number, required: true, min: 1 },
     members: { type: [memberSchema], required: true },
     filledCount: {type: Number, required: true, min: 1}

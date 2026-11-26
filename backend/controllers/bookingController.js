@@ -6,7 +6,9 @@ import { normalizeMobile } from "../../frontend/src/libs/validateMobile.js";
 // @route - POST /api/booking
 export const setBooking = async (req, res) => {
   try {
-    const { floor, room, members } = req.body;
+    const floor = String(req.body?.floor ?? "").trim();
+    const room  = String(req.body?.room  ?? "").trim();
+    const members = req.body?.members;
 
     if (!floor || !room) {
       return res.status(400).json({ message: "floor and room are required" });
@@ -81,7 +83,7 @@ export const setBooking = async (req, res) => {
       // members.enumber unique index violation
       return res.status(409).json({ message: "One or more enumbers already registered" });
     }
-    if (error.name === "ValidationError") {
+    if (error.name === "ValidationError" || error.name === "CastError") {
       return res.status(400).json({ message: "Invalid booking", error: error.message });
     }
     console.error("setBooking error:", error);
