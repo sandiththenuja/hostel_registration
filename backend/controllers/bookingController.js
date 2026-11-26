@@ -3,6 +3,8 @@ import { Booking } from "../models/Booking.js";
 import { memberCountForRoom } from "../lib/helper.js";
 import { normalizeMobile } from "../../frontend/src/libs/validateMobile.js";
 
+import { isEligibleEnumber } from "../lib/eligibleEnumbers.js";
+
 // @route - POST /api/booking
 export const setBooking = async (req, res) => {
   try {
@@ -34,6 +36,16 @@ export const setBooking = async (req, res) => {
 
     if (normalized.some((m) => !m.name || !m.enumber || !m.mobile)) {
       return res.status(400).json({ message: "Each member needs name, enumber and a valid mobile" });
+    }
+
+    const ineligible = normalized
+      .filter((m) => !isEligibleEnumber(m.enumber))
+      .map((m) => m.enumber);
+    if (ineligible.length > 0) {
+      return res.status(400).json({
+        message: "Some E-numbers are not eligible for registration",
+        ineligible,
+      });
     }
 
     const enumbers = normalized.map((m) => m.enumber);
