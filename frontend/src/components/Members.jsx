@@ -1,4 +1,4 @@
-import { isValidEnumber } from "../libs/validateEnumber";
+import { isValidEnumber, isEligibleEnumber } from "../libs/validateEnumber";
 import { isValidMobile } from "../libs/validateMobile";
 import { useNavigate } from "react-router-dom";
 
@@ -145,9 +145,14 @@ const Members = ({
                     placeholder="E/XX/YYY"
                   />
                   {/* Inline feedback for this specific row */}
-                  {typeof m.enumber === "string" && m.enumber.trim() && !isValidEnumber(m.enumber) && (
+                  {typeof m.enumber === "string" && m.enumber?.trim() && !isValidEnumber(m.enumber) && (
                     <p className="mt-1 text-xs text-rose-600">
                       Must match E/XX/YYY with XX 22–25 and YYY 000–470.
+                    </p>
+                  )}
+                  {m.enumber?.trim() && isValidEnumber(m.enumber) && !isEligibleEnumber(m.enumber) && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      The E-number is not in the eligible list.
                     </p>
                   )}
                 </label>

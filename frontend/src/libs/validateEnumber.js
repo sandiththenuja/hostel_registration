@@ -1,3 +1,5 @@
+import eligibleList from "../../../shared/eligible-enumbers.json"
+
 const ROOM_RE = /^[Ee]\/(\d{2})\/(\d{3})$/;
 
 /**
@@ -12,10 +14,6 @@ export function isValidEnumber(value) {
   return xx >= 22 && xx <= 25 && yyy >= 0 && yyy <= 470;
 }
 
-/**
- * Returns a human-readable error, or null if valid.
- * Use this for form feedback — it tells the user exactly what's wrong.
- */
 export function validateEnumber(value) {
   if (!value || !value.trim()) return "Room number is required.";
   const m = ROOM_RE.exec(value.trim());
@@ -26,3 +24,15 @@ export function validateEnumber(value) {
   if (yyy < 0 || yyy > 470) return "The YYY part must be between 000 and 470.";
   return null;
 }
+
+// Check that enumber is in eligible list
+const eligibleEnumbers = new Set(
+  eligibleList.map((e) => e.trim().toLowerCase())
+);
+
+export const isEligibleEnumber = (enumber) => {
+  if (!enumber) return false;
+  return eligibleEnumbers.has(
+    enumber.trim().toLowerCase()
+  );
+};
