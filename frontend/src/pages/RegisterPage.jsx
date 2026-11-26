@@ -8,6 +8,8 @@ import { isValidEnumber } from "../libs/validateEnumber";
 import { isValidMobile, normalizeMobile } from "../libs/validateMobile";
 import { useNavigate } from "react-router-dom";
 
+import InstructionModal from "../modals/InstructionModal";
+
 const initialLocation = { floor: "", room: "" };
 
 const RegisterPage = () => {
@@ -20,6 +22,7 @@ const RegisterPage = () => {
 
     const [bookings, setBookings] = useState([]);
     const [occupancyLoading, setOccupancyLoading] = useState(true);
+    const [showInstructions, setShowInstructions] = useState(false);
 
     const navigate = useNavigate()
 
@@ -144,7 +147,25 @@ const RegisterPage = () => {
           </p>
         </header>
 
-        <div className="bg-red-500 opacity-70 p-3 mb-5 border rounded-xl border-red-700 shadow-md text-center text-white">
+        <div className="flex justify-center mb-4 gap-3">
+          <button
+            type="button"
+            onClick={() => setShowInstructions(true)}
+            className="font-semibold bg-slate-50 text-blue-500 border shadow-md p-3 rounded-lg"
+          >
+            How registration works
+          </button>
+
+          <button
+              type="button"
+              onClick={() => navigate('/view')}
+              className="font-semibold bg-blue-500 text-slate-50 border shadow-md p-3 rounded-lg"
+              >
+              View Registrations
+          </button>
+        </div>
+
+        <div className="bg-red-500 opacity-70 p-2 mb-5 border rounded-xl border-red-700 shadow-md text-center text-white">
           <p>Note : The registered slots can not be changed later!</p>
         </div>
 
@@ -181,19 +202,16 @@ const RegisterPage = () => {
 
         </div>
 
-        {/* <button
-            type="button"
-            onClick={() => navigate('')}
-            className="w-full text-center bg-blue-500 p-4 mt-4 rounded-xl text-white"
-            >
-            View Registrations
-        </button> */}
-
         <footer className="text-center mt-10 text-sm text-slate-400">
           Made by 24 Batch <br />
           &copy; Copyright 2026 <span className="text-violet-500 font-bold">PeraCom</span>
         </footer>
       </div>
+
+      <InstructionModal
+        open={showInstructions}
+        onClose={() => setShowInstructions(false)}
+      />
     </>
   )
 }

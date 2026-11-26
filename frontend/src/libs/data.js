@@ -1,4 +1,4 @@
-export const FLOORS = ["Ground Floor", "First Floor", "Second Floor", "Top Floor"];
+export const FLOORS = ["Ground Floor", "First Floor", "Second Floor", "Top Floor", "Other/Nell Hall"];
 
 export const ROOMS_BY_FLOOR = {
   "Ground Floor": ["1102", "1103", "1104", "1105", "1106", "1107", "1108", "1109", "1110", "1111", "1112", 
@@ -13,6 +13,8 @@ export const ROOMS_BY_FLOOR = {
   "Top Floor": ["1473", "1474", "1475", "1476", "1477", "1478", "1479", "1480", "1481", "1482", "1483", 
                 "1484", "1485", "1486", "1487", "1488", "1489", "1490", "1491", "1492", "1493", "1494", 
                 "1495", "1496", "1497", "1498"],
+
+  "Other/Nell Hall": ["11A", "11B", "11C", "11D", "11E", "11F", "11G", "X", "Y", "Z"],
 };
 
 export const MEMBER_BY_ROOM = {
@@ -28,6 +30,8 @@ export const MEMBER_BY_ROOM = {
   "1473": 4, "1474": 4, "1475": 4, "1476": 4, "1477": 4, "1478": 4, "1479": 4, "1480": 4, "1481": 4, "1482": 4, "1483": 4, 
   "1484": 4, "1485": 4, "1486": 4, "1487": 4, "1488": 4, "1489": 4, "1490": 4, "1491": 4, "1492": 4, "1493": 4, "1494": 4, 
   "1495": 4, "1496": 4, "1497": 2, "1498": 2,
+
+  "11A": 3, "11B": 3, "11C": 3, "11D": 3, "11E": 3, "11F": 3, "11G": 3, "X": 4, "Y": 3, "Z": 3,
 };
 
 // If MEMBER_BY_ROOM is updated here, update in backend/lib/helper.js
