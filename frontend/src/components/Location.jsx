@@ -12,7 +12,18 @@ const Location = ({
   spaceLeft = 0,
 }) => {
   const { floor, room } = value;
-  const rooms = floor ? ROOMS_BY_FLOOR[floor] : [];
+  // const rooms = floor ? ROOMS_BY_FLOOR[floor] : [];
+  function getRoomsForFloor(floor, map) {
+    if (!floor) return [];
+    const target = String(floor).trim().toLowerCase();
+    const key = Object.keys(map).find(
+      (k) => k.trim().toLowerCase() === target
+    );
+    return key ? map[key] : [];
+  }
+
+  const rooms = getRoomsForFloor(floor, ROOMS_BY_FLOOR);
+
   const memberCount = memberCountForRoom(room);
 
   const set = (patch) => onChange({ ...value, ...patch });
