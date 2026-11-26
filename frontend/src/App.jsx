@@ -13,7 +13,7 @@ function App() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-brand-50">
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        {/* <Route path="/signup" element={<RegisterUserPage />} /> */}
+        <Route path="/signup" element={<RegisterUserPage />} />
 
         <Route path='/' element={<RegisterPage />} />
         <Route path='/view' element={<ViewDetails />} />
