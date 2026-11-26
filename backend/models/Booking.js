@@ -3,7 +3,9 @@ import mongoose from "mongoose"
 const memberSchema = new mongoose.Schema({
     name: {type: String, required: true},
     enumber: {type: String, required: true, lowercase: true, trim: true, unique: true},
-    mobile: {type: String, required: true, trim: true}
+    mobile: {type: String, required: true, trim: true},
+    paid: {type: Boolean, default: false},
+    paidAt: {type: Date, default: null},
 }, {_id: true})
 
 const bookingSchema = new mongoose.Schema({

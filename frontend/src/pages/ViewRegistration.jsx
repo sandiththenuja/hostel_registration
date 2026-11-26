@@ -1,8 +1,18 @@
 import React from 'react'
-import BookingList from '../components/BookingList'
 import axiosInstance from '../libs/axiosInstance'
+import BookingPaid from '../components/BookingPaid'
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from 'react-router-dom';
 
 const ViewRegistration = () => {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   const handleDownload = async() => {
     try {
       const response = await axiosInstance.get('/api/reports/registration', {
@@ -36,11 +46,12 @@ const ViewRegistration = () => {
           </p>
         </header>
 
-        <div className='flex items-center justify-center'>
-          <button className='w-1/2 text-center bg-blue-500 p-3 my-3 rounded-xl text-white' onClick={handleDownload}>Export</button>
+        <div className='flex items-center justify-center gap-3'>
+          <button className='text-center bg-blue-500 p-3 my-3 rounded-xl text-white' onClick={handleDownload}>Export</button>
+          <button type="button" onClick={handleLogout} className="bg-slate-100 text-slate-700 text-center p-3 my-3 rounded-xl">Sign out</button>
         </div>
 
-        <BookingList />
+        <BookingPaid />
         </div>
 
         <footer className="text-center my-10 text-sm text-slate-400">

@@ -30,7 +30,8 @@ export const exportReport = async(req, res) => {
             {header: "Room number", key: "room", width: 10},
             {header: "Room capacity", key: "memberCount", width: 10},
             {header: "Free space", key: "spaceLeft", width: 10},
-            {header: "Fees", key: "fees", width: 20},
+            {header: "Fees (Rs.3000/=)", key: "paid", width: 10},
+            {header: "Paid At", key: "paidAt", width: 20},
             {header: "Created at", key: "created_at", width: 20},
         ]
 
@@ -52,10 +53,23 @@ export const exportReport = async(req, res) => {
                     room: room.room,
                     memberCount: room.memberCount,
                     spaceLeft: room.spaceLeft,
-                    fees: "",
-                    created_at: room.createdAt,
+                    paid: m.paid ? "Paid" : "No",
+                    paidAt: m.paidAt ? new Date(m.paidAt).toLocaleString() : "",
+                    created_at: room.createdAt ? new Date(room.createdAt).toLocaleString() : "",
                 });
             });
+        });
+
+        worksheet.eachRow((row, rowNumber) => {
+            if (rowNumber === 1) return;
+            const cell = row.getCell("paid");
+            if (cell.value === "Paid") {
+                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC6EFCE" } };
+                cell.font = { color: { argb: "FF006100" }, bold: true };
+            } else {
+                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC7CE" } };
+                cell.font = { color: { argb: "FF9C0006" } };
+            }
         });
 
         res.setHeader(

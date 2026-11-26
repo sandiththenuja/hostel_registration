@@ -188,12 +188,58 @@ export const fillBooking = async (req, res) => {
   }
 };
 
+// @route - PATCH /api/booking/:bookingId/members/:memberId/paid
+export const setMemberPaid = async (req, res) => {
+  try {
+    const { bookingId, memberId } = req.params;
+    const { paid } = req.body;   // { paid: true | false }
+
+    if (!mongoose.isValidObjectId(bookingId) || !mongoose.isValidObjectId(memberId)) {
+      return res.status(400).json({ message: "Invalid booking or member id" });
+    }
+    if (typeof paid !== "boolean") {
+      return res.status(400).json({ message: "paid must be true or false" });
+    }
+
+    // Atomic: update the specific subdocument inside the members array
+    const booking = await Booking.findOneAndUpdate(
+      { _id: bookingId, "members._id": memberId },
+      {
+        $set: {
+          "members.$.paid": paid,
+          "members.$.paidAt": paid ? new Date() : null,
+        },
+      },
+      { returnDocument: "after", runValidators: true }
+    );
+
+    if (!booking) {
+      return res.status(404).json({ message: "Booking or member not found" });
+    }
+
+    const member = booking.members.id(memberId);
+    res.json({ message: "Paid status updated", booking, member });
+  } catch (error) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ message: "Invalid booking", error: error.message });
+    }
+    console.error("setMemberPaid error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 // @route - GET /api/booking
 export const getBooking = async (_req, res) => {
   try {
     const bookings = await Booking.find(
       {},
-      { floor: 1, room: 1, memberCount: 1, filledCount: 1, members: 1, createdAt: 1 }
+      { floor: 1, room: 1, memberCount: 1, filledCount: 1, members: 1, createdAt: 1,
+        // "members._id": 1,
+        // "members.name": 1,
+        // "members.enumber": 1,
+        // "members.paid": 1,
+        // "members.paidAt": 1,
+       }
     )
       .sort({ createdAt: 1 })
       .lean();
