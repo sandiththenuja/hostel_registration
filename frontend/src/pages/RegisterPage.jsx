@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import axiosInstance from "../libs/axiosInstance";
-import { API_PATHS } from "../libs/apiPaths";
+import { API_PATHS, BASE_URL } from "../libs/apiPaths";
 import StepIndicator from "../components/StepIndicator";
 import Location, { memberCountForRoom } from "../components/Location";
 import Members from "../components/Members";
@@ -10,21 +10,29 @@ import { useNavigate } from "react-router-dom";
 
 import InstructionModal from "../modals/InstructionModal";
 
+import { useBookingPresence } from "../hooks/useBookingPresence";
+import { useRef } from "react";
+
 const initialLocation = { floor: "", room: "" };
 
 const RegisterPage = () => {
-    const [step, setStep] = useState(1);
-    const [location, setLocation] = useState(initialLocation);
-    const [members, setMembers] = useState([]);
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState(null);
-    const [listKey, setListKey] = useState(0);
+  const [step, setStep] = useState(1);
+  const [location, setLocation] = useState(initialLocation);
+  const [members, setMembers] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [listKey, setListKey] = useState(0);
 
-    const [bookings, setBookings] = useState([]);
-    const [occupancyLoading, setOccupancyLoading] = useState(true);
-    const [showInstructions, setShowInstructions] = useState(false);
+  const [bookings, setBookings] = useState([]);
+  const [occupancyLoading, setOccupancyLoading] = useState(true);
+  const [showInstructions, setShowInstructions] = useState(false);
 
-    const navigate = useNavigate()
+  const { presence, sessionId, claimRoomPresence, releaseRoomPresence } =
+    useBookingPresence();
+
+  const claimedRoomRef = useRef(null);
+
+  const navigate = useNavigate()
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +44,59 @@ const RegisterPage = () => {
       .finally(() => { if (!cancelled) setOccupancyLoading(false); });
     return () => { cancelled = true; };
   }, [listKey]);
+
+
+  // Claim the room whenever it changes; release the PREVIOUS room.
+  // This effect is NOT tied to `step`, so it survives Step 1 → Step 2.
+  useEffect(() => {
+    const room = location.room;
+    if (!room) {
+      // Room deselected (e.g. floor changed) → release any existing claim
+      if (claimedRoomRef.current) {
+        releaseRoomPresence(claimedRoomRef.current);
+        claimedRoomRef.current = null;
+      }
+      return;
+    }
+    if (claimedRoomRef.current === room) return;   // already claimed
+
+    // Release the old room if we're switching
+    if (claimedRoomRef.current) {
+      releaseRoomPresence(claimedRoomRef.current);
+    }
+
+    claimRoomPresence(room);
+    claimedRoomRef.current = room;
+
+    // Heartbeat — keep the claim alive while the user fills out the form
+    const heartbeat = setInterval(() => claimRoomPresence(room), 20_000);
+
+    return () => {
+      clearInterval(heartbeat);
+      // NOTE: DO NOT release here — the cleanup runs whenever `location.room` changes,
+      // but ALSO on unmount. We only want to release on explicit change or submit.
+      // The cleanup below only clears the interval; the next effect run releases
+      // the previous room via `claimedRoomRef`.
+    };
+  }, [location.room, claimRoomPresence, releaseRoomPresence]);
+
+  // Release claim on page unload / route leave (belt and suspenders)
+  useEffect(() => {
+    const release = () => {
+      if (claimedRoomRef.current) {
+        // sendBeacon is more reliable than axios on unload
+        const url = `${BASE_URL || "http://127.0.0.1:5000"}/api/booking/${claimedRoomRef.current}/presence`;
+        const blob = new Blob([JSON.stringify({})], { type: "application/json" });
+        navigator.sendBeacon?.(url, blob);
+        claimedRoomRef.current = null;
+      }
+    };
+    window.addEventListener("beforeunload", release);
+    return () => {
+      window.removeEventListener("beforeunload", release);
+      release();
+    };
+  }, []);
 
   const roomOccupancy = useMemo(() => {
     const map = {};
@@ -184,6 +245,8 @@ const RegisterPage = () => {
               roomOccupancy={roomOccupancy}
               loading={occupancyLoading}
               spaceLeft={spaceLeft}
+              presence={presence}
+              sessionId={sessionId}
             />
           )}
 

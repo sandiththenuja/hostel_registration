@@ -26,10 +26,23 @@ export default {
           "0%": { opacity: "0", transform: "scale(.92)" },
           "100%": { opacity: "1", transform: "scale(1)" },
         },
+        "dash-spin": {
+          to: { transform: "rotate(360deg)" },
+        },
+        "badge-pulse": {
+          "0%, 100%": { opacity: "1" },
+          "50%":      { opacity: "0.55" },
+        },
+        "marching-ants": {
+          to: { strokeDashoffset: "-140" },   // 10 × (8 + 6) — a whole number of dash periods
+        },
       },
       animation: {
         "fade-slide": "fade-slide .25s ease-out",
         "pop-in": "pop-in .2s ease-out",
+        "dash-spin":   "dash-spin 3s linear infinite",
+        "badge-pulse": "badge-pulse 2s ease-in-out infinite",
+        "marching-ants": "marching-ants 2s linear infinite",
       },
     },
   },

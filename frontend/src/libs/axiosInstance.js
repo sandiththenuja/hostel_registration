@@ -1,14 +1,18 @@
 import axios from "axios"
 import { BASE_URL } from "./apiPaths"
 
+import { getSessionId } from "./sessionId";
+
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 20000,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json"
   }
 })
+
+axiosInstance.defaults.headers.common["X-Session-Id"] = getSessionId();
 
 export default axiosInstance
 
