@@ -43,6 +43,9 @@ export default function InstructionModal({ open, onClose }) {
           empty slots blank and another member can fill them later.
         </li>
         <li>
+          <strong>Member is being filled.</strong> If another user is filling the room space where you were going to fill, kindly pick another room or reload again after the status disappers to check any empty slots in the same room
+        </li>
+        <li>
           <strong>Check registration.</strong> Check on {" "}
           <span onClick={() => navigate('/view')} className="text-blue-500 hover:underline cursor-pointer">View Registrations</span> 
           {" "} page to confirm your registration.
