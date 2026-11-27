@@ -5,6 +5,18 @@ import { normalizeMobile } from "../../frontend/src/libs/validateMobile.js";
 
 import { isEligibleEnumber } from "../lib/eligibleEnumbers.js";
 
+import { claimRoom, releaseRoom, getAllPresence } from "../lib/roomPresence.js";
+
+const sseClients = new Set();
+
+function broadcast(event, data) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of sseClients) {
+    try { client.res.write(payload); }
+    catch { sseClients.delete(client); }
+  }
+}
+
 // @route - POST /api/booking
 export const setBooking = async (req, res) => {
   try {
@@ -86,7 +98,23 @@ export const setBooking = async (req, res) => {
       room,
       memberCount,
       members: normalized,
-      filledCount: normalized.length,       // ← set explicitly
+      filledCount: normalized.length,
+    });
+
+    try {
+      const sessionId = req.headers["x-session-id"] || req.body?.sessionId;
+      if (sessionId) {
+        releaseRoom(String(room), sessionId);
+        broadcast("presence-updated", getAllPresence());
+      }
+    } catch { /* non-fatal */ }
+
+    // Also broadcast the new occupancy so other clients update their cards
+    broadcast("room-updated", {
+      room: booking.room,
+      floor: booking.floor,
+      filledCount: booking.filledCount,
+      memberCount: booking.memberCount,
     });
 
     res.status(201).json({ message: "Registered successfully", booking });
@@ -167,6 +195,14 @@ export const fillBooking = async (req, res) => {
       { returnDocument: "after", runValidators: true }
     );
 
+    try {
+      const sessionId = req.headers["x-session-id"] || req.body?.sessionId;
+      if (sessionId) {
+        releaseRoom(String(booking.room), sessionId);
+        broadcast("presence-updated", getAllPresence());
+      }
+    } catch { /* non-fatal */ }
+
     if (!booking) {
       const exists = await Booking.findById(id).lean();
       if (!exists) return res.status(404).json({ message: "Slot not found" });
@@ -198,6 +234,69 @@ export const fillBooking = async (req, res) => {
     console.error("fillBooking error:", error);
     res.status(500).json({ message: "Server error" });
   }
+};
+
+const PROJECTION = {
+  floor: 1, room: 1, memberCount: 1, filledCount: 1, createdAt: 1,
+  // "members._id": 1, "members.name": 1, "members.enumber": 1, "members.paid": 1,
+};
+
+// @route - GET /api/booking/stream
+export const streamBookingUpdates = async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  const keepAlive = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
+  const client = { res };
+  sseClients.add(client);
+
+  try {
+    const bookings = await Booking.find({}, PROJECTION).lean();
+    res.write(`event: snapshot\ndata: ${JSON.stringify(bookings)}\n\n`);
+    res.write(`event: presence-updated\ndata: ${JSON.stringify(getAllPresence())}\n\n`);
+  } catch (e) {
+    console.error("SSE snapshot error:", e);
+  }
+
+  req.on("close", () => {
+    clearInterval(keepAlive);
+    sseClients.delete(client);
+  });
+};
+
+// @route - POST /api/booking/:room/presence
+// Body: { sessionId }
+export const claimPresence = (req, res) => {
+  console.log("[claimPresence] headers:", {
+    "x-session-id": req.headers["x-session-id"],
+    "X-Session-Id": req.headers["X-Session-Id"],
+    allHeaders: Object.keys(req.headers),
+  });
+  
+  const { room } = req.params;
+  const sessionId = req.headers["x-session-id"] || req.body?.sessionId;
+  if (!sessionId) {
+    return res.status(400).json({ message: "X-Session-Id header is required" });
+  }
+  claimRoom(room, sessionId);
+  broadcast("presence-updated", getAllPresence());
+  res.json({ ok: true, presence: getAllPresence() });
+};
+
+// @route - DELETE /api/booking/:room/presence
+// Body or query: { sessionId }
+export const releasePresence = (req, res) => {
+  const { room } = req.params;
+  const sessionId = req.headers["x-session-id"] || req.body?.sessionId || req.query?.sessionId;
+  if (!sessionId) {
+    return res.status(400).json({ message: "X-Session-Id header is required" });
+  }
+  releaseRoom(room, sessionId);
+  broadcast("presence-updated", getAllPresence());
+  res.json({ ok: true, presence: getAllPresence() });
 };
 
 // @route - PATCH /api/booking/:bookingId/members/:memberId/paid
