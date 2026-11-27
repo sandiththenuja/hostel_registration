@@ -22,6 +22,7 @@ app.use(
     })
 )
 
+
 await connectDB()
 
 app.use('/api/auth', authRouter)
