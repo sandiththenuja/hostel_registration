@@ -18,3 +18,13 @@ A real-time hostel room booking and occupancy management platform. Residents or 
 * **Frontend:** React, Tailwind CSS
 * **Backend / Real-Time State:** Nodejs
 * **Database:** MongoDB
+
+**Frontend**
+cd frontend
+npm install
+npm run dev
+
+**Backend**
+cd backend
+npm install
+npm run dev
