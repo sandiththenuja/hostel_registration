@@ -11,6 +11,8 @@ A real-time hostel room booking and occupancy management platform. Residents or 
 * **Real-Time Presence Locking:** When another session is actively filling a room, that room is temporarily locked for other users (`Being filled…`) with an animated indicator to prevent concurrent booking conflicts.
 * **Automatic Conflict Handling:** If a user's selected room becomes full or is locked by another session, the selection is automatically cleared so they can choose another available room.
 
+* **Some sample enumbers are available in shared folder**
+
 ---
 
 ## Tech Stack
